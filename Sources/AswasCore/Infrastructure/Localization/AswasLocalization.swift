@@ -27,6 +27,7 @@ public enum AswasLanguage: String, CaseIterable, Codable, Sendable {
 
 public enum AswasLocalization {
     public static let languageDefaultsKey = "appLanguage"
+    private static let missingMarker = "\u{1}aswas.missing\u{1}"
 
     public static var language: AswasLanguage {
         let value = UserDefaults.standard.string(forKey: languageDefaultsKey)
@@ -46,11 +47,19 @@ public enum AswasLocalization {
         language selectedLanguage: AswasLanguage,
         arguments: [CVarArg] = []
     ) -> String {
-        let format = localizedBundle(for: selectedLanguage).localizedString(
+        var format = localizedBundle(for: selectedLanguage).localizedString(
             forKey: key,
-            value: key,
+            value: missingMarker,
             table: nil
         )
+        if format == missingMarker {
+            // A translation without this key shows English instead of the raw key.
+            format = localizedBundle(for: .english).localizedString(
+                forKey: key,
+                value: key,
+                table: nil
+            )
+        }
         guard !arguments.isEmpty else { return format }
         return String(format: format, locale: selectedLanguage.locale, arguments: arguments)
     }

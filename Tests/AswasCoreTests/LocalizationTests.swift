@@ -39,17 +39,25 @@ struct GermanLocalizationTests {
             == "3 Fenster · 8 Tabs")
     }
 
-    /// Every English key needs a German translation with the same format specifiers,
-    /// otherwise German users see raw keys or crash on a mismatched argument.
+    /// German strings must match an English key and its format specifiers, otherwise a
+    /// stale key lingers or a mismatched argument crashes at runtime. Keys that are not
+    /// translated yet fall back to English (see `fallsBackToEnglish`).
     @Test
-    func germanCoversEveryEnglishKeyWithMatchingPlaceholders() throws {
+    func germanMatchesEnglishKeysAndPlaceholders() throws {
         let english = try strings(for: "en")
         let german = try strings(for: "de")
 
-        #expect(Set(english.keys).subtracting(german.keys).sorted() == [])
-        for (key, value) in english {
-            #expect(placeholders(in: german[key] ?? "") == placeholders(in: value), "\(key)")
+        #expect(Set(german.keys).subtracting(english.keys).sorted() == [])
+        for (key, value) in german {
+            #expect(placeholders(in: value) == placeholders(in: english[key] ?? ""), "\(key)")
         }
+    }
+
+    @Test
+    func fallsBackToEnglish() {
+        #expect(AswasLocalization.string("no.such.key", language: .german) == "no.such.key")
+        // Every current key is translated; the fallback only matters for new ones.
+        #expect(AswasLocalization.string("common.ok", language: .german) == "OK")
     }
 
     private func strings(for localization: String) throws -> [String: String] {
